@@ -116,6 +116,7 @@ function UploadPanel({ onUploadSuccess }) {
     }
 
     return (
+    <div className="container">
         <section className="panel">
             <div className="section-heading">
                 <div>
@@ -203,6 +204,7 @@ function UploadPanel({ onUploadSuccess }) {
                 <div className="message success">{successMessage}</div>
             )}
         </section>
+    </div>
     );
 }
 

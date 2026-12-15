@@ -183,16 +183,17 @@ function App() {
                     />
                 ) : (
                     <>
-                        <section className="welcome">
-                            <div className="eyebrow">CUSTOMER ANALYTICS</div>
-                            <h2>Segmentasi Pelanggan</h2>
-                            <p>
-                                Analisis dan kelompokkan pelanggan bengkel
-                                berdasarkan perilaku transaksi menggunakan
-                                metode RFM dan K-Means.
-                            </p>
-                        </section>
-
+                        <div className="container">
+                            <section className="welcome">
+                                <div className="eyebrow">CUSTOMER ANALYTICS</div>
+                                <h2>Segmentasi Pelanggan</h2>
+                                <p>
+                                    Analisis dan kelompokkan pelanggan bengkel
+                                    berdasarkan perilaku transaksi menggunakan
+                                    metode RFM dan K-Means.
+                                </p>
+                            </section>
+                        </div>
                         <UploadPanel onUploadSuccess={handleUploadSuccess} />
 
                         {result && (
