@@ -130,8 +130,9 @@ body {
 ================================ */
 
 .container {
-    width: min(1200px, 90%);
+    width: min(1200px, calc(100% - 48px));
     margin: 35px auto;
+    box-sizing: border-box;
 }
 
 .welcome {
@@ -776,6 +777,12 @@ tbody tr:hover {
     padding: 30px;
 }
 
+.wrap-cell {
+    min-width: 240px;
+    white-space: normal;
+    line-height: 1.45;
+}
+
 
 /* ==============================
    DOWNLOAD
@@ -894,4 +901,184 @@ footer {
         padding: 17px;
     }
 
+}
+
+
+/* =========================================
+   CUSTOMER TABLE - SORTING
+========================================= */
+
+.customer-table th {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.customer-table .number-column {
+    width: 56px;
+    text-align: center;
+}
+
+.customer-table .numeric-column {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.customer-name-cell {
+    min-width: 180px;
+}
+
+.sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sort-button:hover,
+.sort-button.is-active {
+    color: var(--primary);
+}
+
+.sort-indicator {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.sort-button.is-active .sort-indicator {
+    color: var(--primary);
+}
+
+/* =========================================
+   TABLE TOOLBAR
+========================================= */
+
+.table-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.page-size-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.page-size-control select {
+    min-width: 66px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.table-count-muted {
+    color: var(--muted);
+}
+
+/* =========================================
+   PAGINATION
+========================================= */
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+}
+
+.pagination-info {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.pagination-info strong {
+    color: var(--text);
+}
+
+.pagination-controls,
+.pagination-page-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pagination-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.pagination-button:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.pagination-button.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: white;
+    font-weight: 700;
+}
+
+.pagination-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.pagination-ellipsis {
+    padding: 0 3px;
+    color: var(--muted);
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 700px) {
+    .table-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pagination-controls {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .pagination-button {
+        min-width: 32px;
+        height: 32px;
+    }
 }

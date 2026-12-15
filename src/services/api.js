@@ -1,6 +1,6 @@
 // KONFIGURASI BACKEND
 const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://95.135.92.218/bengkel2";
+    import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 const STORAGE_TOKEN_KEY = "bengkel2_access_token";
 const STORAGE_EMAIL_KEY = "bengkel2_user_email";

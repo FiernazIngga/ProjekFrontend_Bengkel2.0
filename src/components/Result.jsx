@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { downloadSegmentationFile } from "../services/api";
+
 
 // ==================================================
 // 1. HELPER
@@ -104,11 +105,20 @@ function downloadCSV(data, filename) {
 // ==================================================
 
 function Results({ result, onUnauthorized }) {
-    const [searchKeyword, setSearchKeyword] = useState("");
+     const [searchKeyword, setSearchKeyword] = useState("");
     const [selectedSegment, setSelectedSegment] = useState("");
     const [loadingDownload, setLoadingDownload] = useState("");
-
     const [errorMessage, setErrorMessage] = useState("");
+
+    // Sorting
+    const [sortConfig, setSortConfig] = useState({
+        key: "",
+        direction: "asc",
+    });
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
 
     // ==================================================
     // 3. NORMALISASI DATA
@@ -121,6 +131,10 @@ function Results({ result, onUnauthorized }) {
     const profileData = useMemo(() => {
         return Array.isArray(result?.profil) ? result.profil : [];
     }, [result]);
+
+    const sparepartData = useMemo(() => {
+        return Array.isArray(result?.pola_sparepart) ? result.pola_sparepart : [];
+    }, [result]);    
 
     const distribution =
         result?.distribusi_segmentasi &&
@@ -147,6 +161,13 @@ function Results({ result, onUnauthorized }) {
                   result?.profil_cluster,
                   "profil_cluster_access.csv",
               )
+            : null;
+    const sparepartDownloadPath =
+        sparepartData.length > 0 || result?.file_pola_sparepart
+            ? resolveDownloadPath(
+                result?.file_pola_sparepart,
+                "pola_sparepart_access.csv",
+            )
             : null;
 
     // ==================================================
@@ -184,6 +205,149 @@ function Results({ result, onUnauthorized }) {
     }, [customerData, searchKeyword, selectedSegment]);
 
     // ==================================================
+    // SORTING DATA PELANGGAN
+    // ==================================================
+
+    const sortedCustomers = useMemo(() => {
+        if (!sortConfig.key) return filteredCustomers;
+
+        const numericColumns = ["Recency", "Frequency", "Monetary"];
+
+        const sorted = [...filteredCustomers];
+
+        sorted.sort((a, b) => {
+            const valueA = a?.[sortConfig.key];
+            const valueB = b?.[sortConfig.key];
+
+            const emptyA = valueA === null || valueA === undefined || valueA === "";
+            const emptyB = valueB === null || valueB === undefined || valueB === "";
+
+            // Nilai kosong selalu berada di bawah.
+            if (emptyA && emptyB) return 0;
+            if (emptyA) return 1;
+            if (emptyB) return -1;
+
+            let comparison;
+
+            if (numericColumns.includes(sortConfig.key)) {
+                const numberA = Number(valueA);
+                const numberB = Number(valueB);
+
+                comparison = Number.isFinite(numberA) && Number.isFinite(numberB)
+                    ? numberA - numberB
+                    : String(valueA).localeCompare(String(valueB), "id", {
+                        numeric: true,
+                        sensitivity: "base",
+                    });
+            } else {
+                comparison = String(valueA).localeCompare(
+                    String(valueB),
+                    "id",
+                    {
+                        numeric: true,
+                        sensitivity: "base",
+                    }
+                );
+            }
+
+            return sortConfig.direction === "asc"
+                ? comparison
+                : -comparison;
+        });
+
+        return sorted;
+    }, [filteredCustomers, sortConfig]);
+
+    // ==================================================
+    // PAGINATION
+    // ==================================================
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(sortedCustomers.length / pageSize)
+    );
+
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+
+    const startIndex = sortedCustomers.length > 0
+        ? (safeCurrentPage - 1) * pageSize
+        : 0;
+
+    const endIndex = Math.min(
+        startIndex + pageSize,
+        sortedCustomers.length
+    );
+
+    const paginatedCustomers = useMemo(() => {
+        return sortedCustomers.slice(startIndex, endIndex);
+    }, [sortedCustomers, startIndex, endIndex]);
+
+    // Reset halaman ketika pencarian atau filter berubah.
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchKeyword, selectedSegment, pageSize, result]);
+
+    // Mengubah urutan sorting.
+    function handleSort(key) {
+        setSortConfig((previous) => ({
+            key,
+            direction:
+                previous.key === key && previous.direction === "asc"
+                    ? "desc"
+                    : "asc",
+        }));
+
+        setCurrentPage(1);
+    }
+
+    // Menampilkan indikator sorting.
+    function renderSortLabel(key, label) {
+        const isActive = sortConfig.key === key;
+
+        const indicator = !isActive
+            ? "↕"
+            : sortConfig.direction === "asc"
+                ? "↑"
+                : "↓";
+
+        return (
+            <button
+                type="button"
+                className={`sort-button${isActive ? " is-active" : ""}`}
+                onClick={() => handleSort(key)}
+                aria-label={`Urutkan berdasarkan ${label}`}
+            >
+                <span>{label}</span>
+                <span className="sort-indicator">
+                    {indicator}
+                </span>
+            </button>
+        );
+    }
+
+    // Nomor halaman yang ditampilkan.
+    const visiblePageNumbers = useMemo(() => {
+        if (totalPages <= 5) {
+            return Array.from(
+                { length: totalPages },
+                (_, index) => index + 1
+            );
+        }
+
+        const pages = new Set([1, totalPages]);
+
+        for (
+            let page = Math.max(1, safeCurrentPage - 1);
+            page <= Math.min(totalPages, safeCurrentPage + 1);
+            page++
+        ) {
+            pages.add(page);
+        }
+
+        return [...pages].sort((a, b) => a - b);
+    }, [safeCurrentPage, totalPages]);
+
+    // ==================================================
     // 5. EXPORT HASIL FILTER
     // ==================================================
 
@@ -201,53 +365,70 @@ function Results({ result, onUnauthorized }) {
     // 6. DOWNLOAD FILE BACKEND
     // ==================================================
 
+   
     async function handleDownload(type) {
         setErrorMessage("");
         setLoadingDownload(type);
 
-        const isResult = type === "result";
+        const downloadConfig = {
+            result: {
+                filePath: resultDownloadPath,
+                fallbackData: customerData,
+                fallbackFilename: "hasil_segmentasi_access.csv",
+            },
+            profile: {
+                filePath: profileDownloadPath,
+                fallbackData: profileData,
+                fallbackFilename: "profil_cluster_access.csv",
+            },
+            sparepart: {
+                filePath: sparepartDownloadPath,
+                fallbackData: sparepartData,
+                fallbackFilename: "pola_sparepart_access.csv",
+            },
+        };
 
-        const filePath = isResult ? resultDownloadPath : profileDownloadPath;
+        const config = downloadConfig[type];
 
-        const fallbackData = isResult ? customerData : profileData;
+        if (!config) {
+            setErrorMessage("Jenis file yang akan diunduh tidak valid.");
+            setLoadingDownload("");
+            return;
+        }
 
-        const fallbackFilename = isResult
-            ? "hasil_segmentasi_access.csv"
-            : "profil_cluster_access.csv";
+        const { filePath, fallbackData, fallbackFilename } = config;
 
         try {
+            // Jika path backend tidak tersedia, unduh data dari frontend.
             if (!filePath) {
                 downloadCSV(fallbackData, fallbackFilename);
                 return;
             }
 
-            try {
-                const downloadedFile = await downloadSegmentationFile(filePath);
+            // Ambil file dari backend.
+            const downloadedFile = await downloadSegmentationFile(filePath);
 
-                triggerBlobDownload(
-                    downloadedFile.blob,
-                    downloadedFile.filename,
-                );
-            } catch (error) {
-                if (error.status === 401) {
-                    onUnauthorized?.(
-                        "Sesi Anda telah berakhir. Silakan login kembali.",
-                    );
+            // Unduh satu kali menggunakan nama file yang sesuai.
+            triggerBlobDownload(
+                downloadedFile.blob,
+                fallbackFilename
+            );
 
-                    return;
-                }
-
-                // Jika file backend tidak tersedia,
-                // gunakan data yang sudah diterima frontend.
-                if (error.status === 404 && fallbackData.length > 0) {
-                    downloadCSV(fallbackData, fallbackFilename);
-                    return;
-                }
-
-                throw error;
-            }
         } catch (error) {
-            setErrorMessage(error.message);
+            if (error.status === 401) {
+                onUnauthorized?.(
+                    "Sesi Anda telah berakhir. Silakan login kembali."
+                );
+                return;
+            }
+
+            // Jika file backend tidak ditemukan, gunakan data frontend.
+            if (error.status === 404 && fallbackData.length > 0) {
+                downloadCSV(fallbackData, fallbackFilename);
+                return;
+            }
+
+            setErrorMessage(error.message || "Gagal mengunduh file.");
         } finally {
             setLoadingDownload("");
         }
@@ -258,6 +439,7 @@ function Results({ result, onUnauthorized }) {
     // ==================================================
 
     return (
+    <div className="container">  
         <section id="resultSection">
             {/* RESULT HEADING */}
             <div className="result-heading">
@@ -385,21 +567,47 @@ function Results({ result, onUnauthorized }) {
                     </select>
                 </div>
 
-                {/* TABLE INFORMATION */}
+               {/* TABLE INFORMATION */}
                 <div className="table-toolbar">
-                    <div id="tableCount">
-                        Menampilkan {formatNumber(filteredCustomers.length)}{" "}
-                        dari {formatNumber(customerData.length)} pelanggan
+                    <div className="table-count">
+                        Menampilkan{" "}
+                        <strong>
+                            {formatNumber(sortedCustomers.length > 0 ? startIndex + 1 : 0)}
+                            {"–"}
+                            {formatNumber(endIndex)}
+                        </strong>{" "}
+                        dari <strong>{formatNumber(sortedCustomers.length)}</strong> pelanggan
                     </div>
 
-                    <button
-                        type="button"
-                        className="button button-secondary"
-                        id="exportFiltered"
-                        onClick={handleExportFiltered}
-                    >
-                        Export Hasil Filter
-                    </button>
+                    <div className="table-toolbar-actions">
+                        <label className="page-size-control">
+                            <span>Tampilkan</span>
+
+                            <select
+                                value={pageSize}
+                                onChange={(event) => {
+                                    setPageSize(Number(event.target.value));
+                                }}
+                            >
+                                {[10, 25, 50, 100].map((size) => (
+                                    <option key={size} value={size}>
+                                        {size}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <span>data</span>
+                        </label>
+
+                        <button
+                            type="button"
+                            className="button button-secondary"
+                            onClick={handleExportFiltered}
+                            disabled={filteredCustomers.length === 0}
+                        >
+                            Export Hasil Filter
+                        </button>
+                    </div>
                 </div>
 
                 {/* CUSTOMER TABLE */}
@@ -407,37 +615,61 @@ function Results({ result, onUnauthorized }) {
                     <table>
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>ID Pelanggan</th>
-                                <th>Nama Pelanggan</th>
-                                <th>Recency</th>
-                                <th>Frequency</th>
-                                <th>Monetary</th>
-                                <th>Segmentasi</th>
+                                <th className="number-column">No</th>
+
+                                <th>
+                                    {renderSortLabel("NoPelanggan", "ID Pelanggan")}
+                                </th>
+
+                                <th>
+                                    {renderSortLabel("NamaPelanggan", "Nama Pelanggan")}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Recency", "Recency")}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Frequency", "Frequency")}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Monetary", "Monetary")}
+                                </th>
+
+                                <th>
+                                    Segmentasi
+                                </th>
                             </tr>
                         </thead>
 
                         <tbody id="customerTable">
-                            {filteredCustomers.length > 0 ? (
-                                filteredCustomers.map((customer, index) => (
+                            {paginatedCustomers.length > 0 ? (
+                                paginatedCustomers.map((customer, index) => (
                                     <tr
-                                        key={`${customer.NoPelanggan ?? "customer"}-${index}`}
+                                        key={`${customer.NoPelanggan ?? "customer"}-${startIndex + index}`}
                                     >
-                                        <td>{index + 1}</td>
-
-                                        <td>{customer.NoPelanggan ?? "-"}</td>
-
-                                        <td>{customer.NamaPelanggan ?? "-"}</td>
+                                        <td className="number-column">
+                                            {startIndex + index + 1}
+                                        </td>
 
                                         <td>
+                                            {customer.NoPelanggan ?? "-"}
+                                        </td>
+
+                                        <td className="customer-name-cell">
+                                            {customer.NamaPelanggan ?? "-"}
+                                        </td>
+
+                                        <td className="numeric-column">
                                             {formatNumber(customer.Recency)}
                                         </td>
 
-                                        <td>
+                                        <td className="numeric-column">
                                             {formatNumber(customer.Frequency)}
                                         </td>
 
-                                        <td>
+                                        <td className="numeric-column">
                                             {formatNumber(customer.Monetary, 2)}
                                         </td>
 
@@ -460,6 +692,92 @@ function Results({ result, onUnauthorized }) {
                         </tbody>
                     </table>
                 </div>
+                {/* PAGINATION */}
+                {sortedCustomers.length > 0 && (
+                    <div className="pagination">
+
+                        <div className="pagination-info">
+                            Halaman <strong>{safeCurrentPage}</strong> dari{" "}
+                            <strong>{totalPages}</strong>
+                        </div>
+
+                        <div className="pagination-controls">
+
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() => setCurrentPage(1)}
+                                disabled={safeCurrentPage === 1}
+                            >
+                                «
+                            </button>
+
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() =>
+                                    setCurrentPage((page) => Math.max(1, page - 1))
+                                }
+                                disabled={safeCurrentPage === 1}
+                            >
+                                ‹
+                            </button>
+
+                            {visiblePageNumbers.map((page, index) => {
+                                const previousPage = visiblePageNumbers[index - 1];
+
+                                return (
+                                    <span
+                                        className="pagination-page-group"
+                                        key={page}
+                                    >
+                                        {previousPage && page - previousPage > 1 && (
+                                            <span className="pagination-ellipsis">
+                                                …
+                                            </span>
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className={`pagination-button ${
+                                                safeCurrentPage === page ? "active" : ""
+                                            }`}
+                                            onClick={() => setCurrentPage(page)}
+                                            aria-current={
+                                                safeCurrentPage === page ? "page" : undefined
+                                            }
+                                        >
+                                            {page}
+                                        </button>
+                                    </span>
+                                );
+                            })}
+
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() =>
+                                    setCurrentPage((page) =>
+                                        Math.min(totalPages, page + 1)
+                                    )
+                                }
+                                disabled={safeCurrentPage === totalPages}
+                            >
+                                ›
+                            </button>
+
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() => setCurrentPage(totalPages)}
+                                disabled={safeCurrentPage === totalPages}
+                            >
+                                »
+                            </button>
+
+                        </div>
+                    </div>
+                )}
             </section>
 
             {/* CLUSTER PROFILE */}
@@ -485,6 +803,12 @@ function Results({ result, onUnauthorized }) {
                                 <th>Rata-rata Recency</th>
                                 <th>Rata-rata Frequency</th>
                                 <th>Rata-rata Monetary</th>
+                                <th>Rata-rata Nilai Transaksi</th>
+                                <th>Median Nilai Transaksi</th>
+                                <th>Proporsi Sparepart (%)</th>
+                                <th>Rata-rata Item / Servis</th>
+                                <th>Top 3 Kategori</th>
+                                <th>Top 5 Sparepart</th>
                             </tr>
                         </thead>
 
@@ -524,12 +848,111 @@ function Results({ result, onUnauthorized }) {
                                                 2,
                                             )}
                                         </td>
+                                        <td>
+                                            {formatNumber(
+                                                    profile.RataRataNilaiTransaksi, 
+                                                    2
+                                            )}
+                                                
+                                        </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.MedianNilaiTransaksi,
+                                                2,
+                                            )}
+                                        </td>
+                                        <td>
+                                            {profile.ProporsiBelanjaSparepart != null
+                                                ? `${formatNumber(profile.ProporsiBelanjaSparepart, 2)}%`
+                                                : "-"}
+                                        </td>
+                                        <td>
+                                            {formatNumber(
+                                                    profile.RataRataItemPerServis, 
+                                                    2
+                                            )}   
+                                        </td>
+                                        <td>
+                                            {
+                                                profile.Top3Kategori ?? "-"
+                                            }   
+                                        </td>
+                                        <td className="wrap-cell">
+                                            {profile.Top5Sparepart ?? "-"}
+                                        </td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="6" className="empty-state">
+                                    <td colSpan="12" className="empty-state">
                                         Belum ada profil cluster.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {/* SPAREPART PATTERNS */}
+            <section className="panel">
+                <div className="section-heading">
+                    <div>
+                        <h3>Pola Pembelian Sparepart per Segmen</h3>
+
+                        <p>
+                            Daftar 5 sparepart paling sering dibeli pada
+                            masing-masing segmen pelanggan.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Segmentasi</th>
+                                <th>Peringkat</th>
+                                <th>Kode Item</th>
+                                <th>Nama Sparepart</th>
+                                <th>Kategori (Jenis)</th>
+                                <th>Frekuensi Transaksi</th>
+                                <th>Total Qty</th>
+                                <th>Total Penjualan (Rp)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="sparepartTable">
+                            {sparepartData.length > 0 ? (
+                                sparepartData.map((item, index) => (
+                                    <tr
+                                        key={`${item.Cluster ?? "cl"}-${item.NoItem ?? "item"}-${index}`}
+                                    >
+                                        <td>{item.Cluster ?? "-"}</td>
+                                        <td>{item.Segment ?? "-"}</td>
+                                        <td>{formatNumber(item.Peringkat)}</td>
+                                        <td>{item.NoItem ?? "-"}</td>
+                                        <td>{item.NamaItem ?? "-"}</td>
+                                        <td>{item.Jenis ?? "-"}</td>
+                                        <td>
+                                            {formatNumber(
+                                                item.FrekuensiTransaksi,
+                                            )}
+                                        </td>
+                                        <td>{formatNumber(item.TotalQty, 2)}</td>
+                                        <td>
+                                            {formatNumber(
+                                                item.TotalPenjualan,
+                                                2,
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="9" className="empty-state">
+                                        Belum ada data pola sparepart.
                                     </td>
                                 </tr>
                             )}
@@ -585,9 +1008,19 @@ function Results({ result, onUnauthorized }) {
                             ? "Mengunduh..."
                             : "↓ Profil Cluster"}
                     </button>
+                    <button
+                        type="button"
+                        id="downloadSparepart"
+                        className="button button-secondary"
+                        disabled={loadingDownload !== "" || sparepartData.length === 0}
+                        onClick={() => handleDownload("sparepart")}
+                    >
+                        {loadingDownload === "sparepart" ? "Mengunduh..." : "↓ Pola Sparepart"}
+                    </button>
                 </div>
             </section>
         </section>
+    </div>
     );
 }
 
