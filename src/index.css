@@ -1,3 +1,4 @@
+
 :root {
     --primary: #f26522;
     --primary-dark: #d95314;
@@ -25,6 +26,10 @@
     --shadow-sm: 0 2px 10px rgba(17, 24, 39, 0.04);
     --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.06);
 }
+
+/* ==============================
+   GLOBAL
+================================ */
 
 * {
     margin: 0;
@@ -71,7 +76,6 @@ textarea {
     font-size: 14px;
     color: var(--muted);
 }
-
 
 /* ==============================
    HEADER
@@ -153,7 +157,6 @@ textarea {
     border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-
 /* ==============================
    SUBNAV TAB BAR
 ================================ */
@@ -197,7 +200,6 @@ textarea {
     border-bottom-color: var(--primary);
 }
 
-
 /* ==============================
    MAIN CONTAINER
 ================================ */
@@ -234,7 +236,6 @@ textarea {
     font-size: 13px;
 }
 
-
 /* ==============================
    PANEL
 ================================ */
@@ -268,7 +269,6 @@ textarea {
     font-size: 13px;
     color: var(--muted);
 }
-
 
 /* ==============================
    BUTTONS
@@ -335,7 +335,6 @@ textarea {
     padding: 12px 20px;
     border-radius: 10px;
 }
-
 
 /* ==============================
    AUTHENTICATION
@@ -440,7 +439,6 @@ textarea {
     color: var(--primary-dark);
 }
 
-
 /* ==============================
    UPLOAD
 ================================ */
@@ -536,7 +534,6 @@ textarea {
     gap: 4px;
 }
 
-
 /* ==============================
    PROGRESS
 ================================ */
@@ -577,7 +574,6 @@ textarea {
     margin-top: 9px;
 }
 
-
 /* ==============================
    MESSAGE
 ================================ */
@@ -614,7 +610,6 @@ textarea {
     display: none !important;
 }
 
-
 /* ==============================
    RESULT HEADING
 ================================ */
@@ -648,7 +643,6 @@ textarea {
     font-weight: 600;
     white-space: nowrap;
 }
-
 
 /* ==============================
    SUMMARY
@@ -691,7 +685,6 @@ textarea {
     color: var(--success);
     font-size: 22px;
 }
-
 
 /* ==============================
    RFM LEGEND & SEGMENT CARDS
@@ -838,22 +831,6 @@ textarea {
     line-height: 1.6;
 }
 
-.pagination {
-    margin-top: 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.pagination-info {
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 500;
-}
-
-
 /* ==============================
    DISTRIBUTION
 ================================ */
@@ -890,7 +867,6 @@ textarea {
     color: var(--primary);
     margin-top: 6px;
 }
-
 
 /* ==============================
    FILTER
@@ -950,19 +926,35 @@ textarea {
     box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.14);
 }
 
-
 /* ==============================
-   TABLE
+   CUSTOMER TABLE
 ================================ */
 
 .table-toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 15px;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.table-count {
     color: var(--muted);
     font-size: 12px;
+}
+
+.table-count strong {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.table-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 .table-wrapper {
@@ -1020,6 +1012,181 @@ tbody tr:hover {
     padding: 30px;
 }
 
+/* ==============================
+   TABLE SORTING
+================================ */
+
+.sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    margin: -5px -8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.sort-button:hover {
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+}
+
+.sort-button.is-active {
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+}
+
+.sort-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f4f4f5;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.sort-button.is-active .sort-indicator {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.sort-button:focus-visible {
+    outline: 3px solid rgba(242, 101, 34, 0.22);
+    outline-offset: 2px;
+}
+
+/* ==============================
+   PAGE SIZE CONTROL
+================================ */
+
+.page-size-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.page-size-control select {
+    min-width: 68px;
+    padding: 9px 28px 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.page-size-control select:hover {
+    border-color: var(--primary-border);
+}
+
+.page-size-control select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.14);
+}
+
+/* ==============================
+   PAGINATION
+================================ */
+
+.pagination {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination-info {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.pagination-info strong {
+    color: var(--text);
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.pagination-page-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pagination-button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.pagination-button:hover:not(:disabled):not(.active) {
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.pagination-button.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.pagination-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #f9fafb;
+}
+
+.pagination-ellipsis {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 0 2px;
+}
 
 /* ==============================
    DOWNLOAD
@@ -1037,7 +1204,6 @@ tbody tr:hover {
     gap: 10px;
     flex-wrap: wrap;
 }
-
 
 /* ==============================
    FOOTER
@@ -1058,7 +1224,6 @@ footer {
     margin-bottom: 4px;
 }
 
-
 /* ==============================
    ACCOUNT SETTINGS
 ================================ */
@@ -1074,7 +1239,6 @@ footer {
 #accountSettingsPanel .section-heading {
     margin-bottom: 20px;
 }
-
 
 /* ==============================
    RESPONSIVE
@@ -1131,5 +1295,52 @@ footer {
 
     .panel {
         padding: 18px;
+    }
+
+    .table-toolbar {
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .table-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .page-size-control {
+        gap: 6px;
+    }
+
+    .pagination {
+        align-items: flex-start;
+    }
+
+    .pagination-controls {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .pagination-button {
+        min-width: 32px;
+        height: 32px;
+    }
+
+    .sort-button {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 420px) {
+    .table-toolbar-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .table-toolbar-actions .button {
+        width: 100%;
+    }
+
+    .pagination-controls {
+        gap: 3px;
     }
 }
