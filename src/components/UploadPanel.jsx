@@ -1,72 +1,237 @@
 import { useRef, useState } from "react";
 import { uploadDatabase } from "../services/api";
 
-function parseCSVLine(line) {
-    const values = [];
-    let current = "";
+function parseCSV(text) {
+    const cleaned = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let value = "";
     let inQuotes = false;
 
-    for (let i = 0; i < line.length; i += 1) {
-        const char = line[i];
+    for (let i = 0; i < cleaned.length; i++) {
+        const char = cleaned[i];
+        const next = cleaned[i + 1];
 
         if (char === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-                current += '"';
-                i += 1;
+            if (inQuotes && next === '"') {
+                value += '"';
+                i++;
             } else {
                 inQuotes = !inQuotes;
             }
         } else if (char === "," && !inQuotes) {
-            values.push(current.trim());
-            current = "";
+            row.push(value.trim());
+            value = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+            if (char === "\r" && next === "\n") i++;
+
+            row.push(value.trim());
+
+            if (row.some((item) => item !== "")) {
+                rows.push(row);
+            }
+
+            row = [];
+            value = "";
         } else {
-            current += char;
+            value += char;
         }
     }
 
-    values.push(current.trim());
-    return values;
-}
+    row.push(value.trim());
 
-function parseCSVToResult(text) {
-    const cleaned = text.replace(/^\uFEFF/, "").trim();
-    const lines = cleaned.split(/\r?\n/).filter((line) => line.trim() !== "");
-
-    if (lines.length < 2) {
-        throw new Error("File CSV tidak memiliki data pelanggan.");
+    if (row.some((item) => item !== "")) {
+        rows.push(row);
     }
 
-    const headers = parseCSVLine(lines[0]);
-    const rows = lines.slice(1).map((line) => {
-        const values = parseCSVLine(line);
-        const row = {};
+    if (inQuotes) {
+        throw new Error(
+            "Format CSV tidak valid: tanda kutip tidak berpasangan.",
+        );
+    }
 
-        headers.forEach((header, idx) => {
-            row[header] = values[idx] ?? "";
+    if (rows.length < 2) {
+        throw new Error("File CSV tidak memiliki data.");
+    }
+
+    const headers = rows[0].map((header) => header.trim());
+
+    return rows.slice(1).map((values) => {
+        const item = {};
+
+        headers.forEach((header, index) => {
+            item[header] = values[index] ?? "";
         });
 
-        return {
+        return item;
+    });
+}
+
+function detectBackupType(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+        throw new Error("File cadangan tidak memiliki data.");
+    }
+
+    const columns = Object.keys(rows[0]);
+
+    if (
+        columns.includes("NoPelanggan") ||
+        columns.includes("id_pelanggan") ||
+        columns.includes("NamaPelanggan") ||
+        columns.includes("nama_pelanggan")
+    ) {
+        return "customer";
+    }
+
+    if (
+        columns.includes("RataRataRecency") &&
+        columns.includes("RataRataFrequency") &&
+        columns.includes("TotalPelanggan")
+    ) {
+        return "profile";
+    }
+
+    if (
+        columns.includes("NoItem") &&
+        columns.includes("NamaItem") &&
+        columns.includes("FrekuensiTransaksi")
+    ) {
+        return "sparepart";
+    }
+
+    throw new Error(
+        "Jenis file CSV/JSON tidak dikenali. Pastikan file berisi data pelanggan, profil cluster, atau pola sparepart.",
+    );
+}
+
+function convertBackupRows(rows, type) {
+    if (type === "customer") {
+        return rows.map((row) => ({
+            ...row,
             NoPelanggan: row.NoPelanggan ?? row.id_pelanggan ?? "-",
             NamaPelanggan: row.NamaPelanggan ?? row.nama_pelanggan ?? "-",
             Recency: Number(row.Recency ?? 0),
             Frequency: Number(row.Frequency ?? 0),
             Monetary: Number(row.Monetary ?? 0),
             Segment: row.Segment ?? row.Segmentasi ?? "Lainnya",
-        };
-    });
+        }));
+    }
 
-    const distribution = {};
-    rows.forEach((item) => {
-        distribution[item.Segment] = (distribution[item.Segment] || 0) + 1;
-    });
+    if (type === "profile") {
+        return rows.map((row) => ({
+            ...row,
+            Cluster: row.Cluster ?? "",
+            TotalPelanggan: Number(row.TotalPelanggan ?? 0),
+        }));
+    }
 
-    return {
-        data: rows,
-        distribusi_segmentasi: distribution,
-        total_pelanggan: rows.length,
-        profil: [],
+    if (type === "sparepart") {
+        return rows.map((row) => ({
+            ...row,
+            Cluster: row.Cluster ?? "",
+            Peringkat: Number(row.Peringkat ?? 0),
+            FrekuensiTransaksi: Number(row.FrekuensiTransaksi ?? 0),
+            TotalQty: Number(row.TotalQty ?? 0),
+            TotalPenjualan: Number(row.TotalPenjualan ?? 0),
+        }));
+    }
+
+    return rows;
+}
+
+function buildBackupResult(rows, type) {
+    const convertedRows = convertBackupRows(rows, type);
+
+    const result = {
         source: "fallback-csv",
     };
+
+    if (type === "customer") {
+        const distribution = {};
+
+        convertedRows.forEach((item) => {
+            const segment = item.Segment;
+
+            if (segment) {
+                distribution[segment] = (distribution[segment] || 0) + 1;
+            }
+        });
+
+        result.data = convertedRows;
+        result.total_pelanggan = convertedRows.length;
+        result.distribusi_segmentasi = distribution;
+    }
+
+    if (type === "profile") {
+        result.profil = convertedRows;
+    }
+
+    if (type === "sparepart") {
+        result.pola_sparepart = convertedRows;
+    }
+
+    return result;
+}
+
+function parseJSONBackup(json) {
+    // Format JSON berupa array langsung.
+    if (Array.isArray(json)) {
+        const type = detectBackupType(json);
+        return buildBackupResult(json, type);
+    }
+
+    if (!json || typeof json !== "object") {
+        throw new Error("Struktur file JSON tidak valid.");
+    }
+
+    // Format JSON yang sudah memiliki struktur hasil segmentasi.
+    const result = {};
+    let found = false;
+
+    if (Array.isArray(json.data) && json.data.length > 0) {
+        result.data = convertBackupRows(json.data, "customer");
+        result.total_pelanggan = json.total_pelanggan ?? result.data.length;
+
+        result.distribusi_segmentasi = json.distribusi_segmentasi || {};
+
+        found = true;
+    }
+
+    if (Array.isArray(json.profil) && json.profil.length > 0) {
+        result.profil = json.profil;
+        found = true;
+    }
+
+    if (Array.isArray(json.pola_sparepart) && json.pola_sparepart.length > 0) {
+        result.pola_sparepart = json.pola_sparepart;
+        found = true;
+    }
+
+    // Mendukung JSON yang menyimpan satu jenis data dalam properti lain.
+    if (!found && Array.isArray(json.profil_cluster)) {
+        result.profil = json.profil_cluster;
+        found = true;
+    }
+
+    if (!found && Array.isArray(json.pola_sparepart)) {
+        result.pola_sparepart = json.pola_sparepart;
+        found = true;
+    }
+
+    if (!found && Array.isArray(json.rows)) {
+        const type = detectBackupType(json.rows);
+        return buildBackupResult(json.rows, type);
+    }
+
+    if (!found) {
+        throw new Error(
+            "Struktur JSON tidak dikenali. JSON harus berisi data, profil, atau pola_sparepart.",
+        );
+    }
+
+    result.source = "fallback-csv";
+
+    return result;
 }
 
 function UploadPanel({ onUploadSuccess }) {
@@ -201,9 +366,7 @@ function UploadPanel({ onUploadSuccess }) {
         const lowerName = file.name.toLowerCase();
 
         if (!lowerName.endsWith(".json") && !lowerName.endsWith(".csv")) {
-            setErrorMessage(
-                "File cadangan harus berformat .json atau .csv.",
-            );
+            setErrorMessage("File cadangan harus berformat .json atau .csv.");
             return;
         }
 
@@ -218,29 +381,27 @@ function UploadPanel({ onUploadSuccess }) {
 
             if (lowerName.endsWith(".json")) {
                 const json = JSON.parse(text);
-                const rows = Array.isArray(json) ? json : json?.data;
-
-                if (!Array.isArray(rows) || rows.length === 0) {
-                    throw new Error(
-                        "File JSON harus berisi array data pelanggan.",
-                    );
-                }
-
-                parsed = Array.isArray(json)
-                    ? { data: rows, total_pelanggan: rows.length }
-                    : json;
+                parsed = parseJSONBackup(json);
             } else {
-                parsed = parseCSVToResult(text);
+                const rows = parseCSV(text);
+                const type = detectBackupType(rows);
+
+                parsed = buildBackupResult(rows, type);
             }
 
+            const loadedType = parsed.data
+                ? "Data pelanggan"
+                : parsed.profil
+                  ? "Profil cluster"
+                  : "Pola pembelian sparepart";
+
             setSuccessMessage(
-                `Berhasil memuat hasil cadangan dari ${file.name}.`,
+                `${loadedType} berhasil dimuat dari ${file.name}.`,
             );
-            onUploadSuccess(parsed);
+
+            onUploadSuccess(parsed, { merge: true });
         } catch (error) {
-            setErrorMessage(
-                error.message || "Gagal membaca file cadangan.",
-            );
+            setErrorMessage(error.message || "Gagal membaca file cadangan.");
         }
     }
 

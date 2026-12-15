@@ -24,6 +24,16 @@ function App() {
     const [globalError, setGlobalError] = useState("");
     const [showAccountSettings, setShowAccountSettings] = useState(false);
 
+    // LETAKKAN useEffect DI SINI
+    useEffect(() => {
+        console.log("HASIL STATE TERBARU:", {
+            data: result?.data?.length,
+            profil: result?.profil?.length,
+            pola_sparepart: result?.pola_sparepart?.length,
+            contohSparepart: result?.pola_sparepart?.slice(0, 2),
+        });
+    }, [result]);
+
     // Mengakhiri sesi lokal.
     const handleSessionExpired = useCallback((message = "") => {
         clearSession();
@@ -101,8 +111,44 @@ function App() {
     }
 
     // Berhasil upload database.
-    function handleUploadSuccess(uploadResult) {
-        setResult(uploadResult);
+
+    function handleUploadSuccess(uploadResult, options = {}) {
+        if (!options.merge) {
+            setResult(uploadResult);
+            setGlobalError("");
+            return;
+        }
+        console.log("DATA YANG BARU DIMUAT:", uploadResult);
+        setResult((previous) => {
+            console.log("DATA SEBELUM MERGE:", previous);
+            const current = previous || {};
+
+            const merged = {
+                ...current,
+                source: "fallback-csv",
+            };
+
+            // Hanya perbarui bagian yang benar-benar dikirim.
+            if (Array.isArray(uploadResult.data)) {
+                merged.data = uploadResult.data;
+                merged.total_pelanggan =
+                    uploadResult.total_pelanggan ?? uploadResult.data.length;
+
+                merged.distribusi_segmentasi =
+                    uploadResult.distribusi_segmentasi ?? {};
+            }
+
+            if (Array.isArray(uploadResult.profil)) {
+                merged.profil = uploadResult.profil;
+            }
+
+            if (Array.isArray(uploadResult.pola_sparepart)) {
+                merged.pola_sparepart = uploadResult.pola_sparepart;
+            }
+
+            return merged;
+        });
+
         setGlobalError("");
     }
 

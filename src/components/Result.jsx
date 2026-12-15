@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { downloadSegmentationFile } from "../services/api";
 
-
 // ==================================================
 // 1. HELPER
 // ==================================================
@@ -48,8 +47,7 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
         return {
             summary:
                 "Pelanggan aktif dengan frekuensi servis tinggi dan kontribusi transaksi besar.",
-            promo:
-                "Tawarkan paket member/bundling ganti oli + tune-up berkala dengan prioritas antrean servis.",
+            promo: "Tawarkan paket member/bundling ganti oli + tune-up berkala dengan prioritas antrean servis.",
             whatsappTemplate:
                 "Halo Bapak/Ibu pelanggan setia TRUST Auto Care and Service! Terima kasih telah mempercayakan perawatan kendaraan Anda kepada kami. Khusus bulan ini, nikmati Paket Bundling Ganti Oli + Tune-Up dengan prioritas antrean servis. Balas pesan ini untuk booking jadwal!",
         };
@@ -66,8 +64,7 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
         return {
             summary:
                 "Pelanggan sudah cukup lama tidak melakukan servis ulang dan berisiko berpindah bengkel.",
-            promo:
-                "Berikan voucher diskon jasa servis atau gratis pengecekan kondisi kendaraan (general check-up) untuk menarik kunjungan kembali.",
+            promo: "Berikan voucher diskon jasa servis atau gratis pengecekan kondisi kendaraan (general check-up) untuk menarik kunjungan kembali.",
             whatsappTemplate:
                 "Halo dari TRUST Auto Care and Service! Sudah cukup lama kendaraan Anda belum dicek kembali. Dapatkan GRATIS General Check-Up + Diskon Jasa Servis 15% khusus untuk kunjungan Anda minggu ini. Yuk jadwalkan servis Anda sekarang!",
         };
@@ -77,8 +74,7 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
         return {
             summary:
                 "Pelanggan baru yang perlu didorong untuk melakukan kunjungan servis kedua.",
-            promo:
-                "Kirimkan reminder servis berkala berikutnya disertai potongan harga ringan untuk penggantian sparepart fast-moving.",
+            promo: "Kirimkan reminder servis berkala berikutnya disertai potongan harga ringan untuk penggantian sparepart fast-moving.",
             whatsappTemplate:
                 "Halo! Terima kasih telah berkunjung ke TRUST Auto Care and Service. Untuk menjaga performa kendaraan Anda tetap prima, nikmati potongan khusus untuk servis kedua atau penggantian sparepart fast-moving di bengkel kami!",
         };
@@ -88,8 +84,7 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
         return {
             summary:
                 "Waktu kunjungan terakhir tergolong cukup lama dibanding rata-rata pelanggan aktif.",
-            promo:
-                "Tawarkan promo reaktivasi berupa gratis cek kaki-kaki/aki atau diskon servis berkala.",
+            promo: "Tawarkan promo reaktivasi berupa gratis cek kaki-kaki/aki atau diskon servis berkala.",
             whatsappTemplate:
                 "Halo dari TRUST Auto Care and Service! Saatnya cek kondisi kendaraan Anda agar tetap aman di perjalanan. Dapatkan promo servis berkala dan pengecekan gratis minggu ini. Hubungi kami untuk booking!",
         };
@@ -97,10 +92,8 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
 
     if (Number.isFinite(avgFrequency) && avgFrequency >= 3) {
         return {
-            summary:
-                "Pelanggan rutin dengan frekuensi servis cukup stabil.",
-            promo:
-                "Berikan penawaran paket perawatan berkala dan diskon sparepart pendukung untuk menjaga loyalitas.",
+            summary: "Pelanggan rutin dengan frekuensi servis cukup stabil.",
+            promo: "Berikan penawaran paket perawatan berkala dan diskon sparepart pendukung untuk menjaga loyalitas.",
             whatsappTemplate:
                 "Halo pelanggan TRUST Auto Care and Service! Nikmati promo spesial paket perawatan berkala dan penawaran menarik untuk sparepart pilihan di bengkel kami bulan ini. Balas pesan ini untuk info lengkap!",
         };
@@ -109,8 +102,7 @@ function buildPromotionSuggestion(segmentName, avgRecency, avgFrequency) {
     return {
         summary:
             "Kelompok pelanggan potensial yang dapat ditingkatkan frekuensi servisnya.",
-        promo:
-            "Berikan pengingat jadwal ganti oli/servis rutin disertai promo paket servis ringan.",
+        promo: "Berikan pengingat jadwal ganti oli/servis rutin disertai promo paket servis ringan.",
         whatsappTemplate:
             "Halo dari TRUST Auto Care and Service! Jaga performa kendaraan Anda dengan servis rutin. Dapatkan penawaran spesial paket servis ringan minggu ini. Balas pesan ini untuk reservasi!",
     };
@@ -198,7 +190,6 @@ function Results({ result, onUnauthorized }) {
         key: "",
         direction: "asc",
     });
-    
 
     // ==================================================
     // 3. NORMALISASI DATA
@@ -206,28 +197,55 @@ function Results({ result, onUnauthorized }) {
 
     const customerData = useMemo(() => {
         return Array.isArray(result?.data) ? result.data : [];
-    }, [result]);
+    }, [result?.data]);
 
     const profileData = useMemo(() => {
         return Array.isArray(result?.profil) ? result.profil : [];
-    }, [result]);
+    }, [result?.profil]);
 
     const sparepartData = useMemo(() => {
         return Array.isArray(result?.pola_sparepart)
             ? result.pola_sparepart
             : [];
-    }, [result]);
-
+    }, [result?.pola_sparepart]);
 
     const distribution = useMemo(() => {
-        return result?.distribusi_segmentasi &&
+        if (
+            result?.distribusi_segmentasi &&
             typeof result.distribusi_segmentasi === "object" &&
-            !Array.isArray(result.distribusi_segmentasi)
-            ? result.distribusi_segmentasi
-            : buildDistributionFromData(customerData);
-    }, [result, customerData]);
+            !Array.isArray(result.distribusi_segmentasi) &&
+            Object.keys(result.distribusi_segmentasi).length > 0
+        ) {
+            return result.distribusi_segmentasi;
+        }
 
-    const totalCustomers = result?.total_pelanggan ?? customerData.length;
+        if (customerData.length > 0) {
+            return buildDistributionFromData(customerData);
+        }
+
+        // Jika data pelanggan belum dimuat, gunakan jumlah pelanggan
+        // yang tersedia dalam profil cluster.
+        const counts = {};
+
+        profileData.forEach((profile) => {
+            if (profile?.Segment) {
+                counts[profile.Segment] = Number(profile.TotalPelanggan) || 0;
+            }
+        });
+
+        return counts;
+    }, [result, customerData, profileData]);
+
+    const totalCustomers =
+        result?.total_pelanggan ??
+        (profileData.length > 0
+            ? profileData.reduce(
+                  (total, profile) =>
+                      total + (Number(profile.TotalPelanggan) || 0),
+                  0,
+              )
+            : customerData.length);
+
     const totalSegments = Object.keys(distribution).length;
 
     const segmentInsights = useMemo(() => {
@@ -258,6 +276,18 @@ function Results({ result, onUnauthorized }) {
             statsFromCustomers[seg].sumM += Number(customer?.Monetary || 0);
         });
 
+        const sparepartBySegment = {};
+        sparepartData.forEach((item) => {
+            const seg = item?.Segment;
+            if (!seg || !item?.NamaItem) return;
+
+            if (!sparepartBySegment[seg]) {
+                sparepartBySegment[seg] = [];
+            }
+
+            sparepartBySegment[seg].push(item);
+        });
+
         return Object.entries(distribution).map(([segment, total]) => {
             const profile = profileBySegment[segment];
             const stats = statsFromCustomers[segment];
@@ -281,6 +311,19 @@ function Results({ result, onUnauthorized }) {
                 avgFrequency,
             );
 
+            const sparepartItems = sparepartBySegment[segment]
+                ? [...sparepartBySegment[segment]]
+                      .sort(
+                          (a, b) =>
+                              (Number(a?.Peringkat) || Infinity) -
+                              (Number(b?.Peringkat) || Infinity),
+                      )
+                      .slice(0, 5)
+                      .map((item) => item.NamaItem)
+                      .filter(Boolean)
+                      .join(", ")
+                : "";
+
             return {
                 segment,
                 count,
@@ -289,7 +332,11 @@ function Results({ result, onUnauthorized }) {
                 avgFrequency,
                 avgMonetary,
                 sparepartPattern:
-                    profile?.PolaSparepart || profile?.pola_sparepart || "",
+                    sparepartItems ||
+                    profile?.Top5Sparepart ||
+                    profile?.PolaSparepart ||
+                    profile?.pola_sparepart ||
+                    "",
                 characteristic:
                     profile?.Karakteristik ||
                     profile?.karakteristik ||
@@ -302,7 +349,7 @@ function Results({ result, onUnauthorized }) {
                 whatsappTemplate: suggestion.whatsappTemplate,
             };
         });
-    }, [distribution, profileData, customerData, totalCustomers]);
+    }, [distribution, profileData, customerData, sparepartData, totalCustomers]);
 
     const activeInsight = useMemo(() => {
         if (!selectedSegment) return null;
@@ -327,13 +374,13 @@ function Results({ result, onUnauthorized }) {
                   "profil_cluster_access.csv",
               )
             : null;
-    
+
     const sparepartDownloadPath =
         sparepartData.length > 0 || result?.file_pola_sparepart
             ? resolveDownloadPath(
-                result?.file_pola_sparepart,
-                "pola_sparepart_access.csv"
-            )
+                  result?.file_pola_sparepart,
+                  "pola_sparepart_access.csv",
+              )
             : null;
     // ==================================================
     // 4. FILTER & PAGINATION DATA PELANGGAN
@@ -344,7 +391,7 @@ function Results({ result, onUnauthorized }) {
             ...new Set(
                 customerData
                     .map((customer) => customer?.Segment)
-                    .filter(Boolean)
+                    .filter(Boolean),
             ),
         ];
     }, [customerData]);
@@ -366,7 +413,6 @@ function Results({ result, onUnauthorized }) {
             return matchesSearch && matchesSegment;
         });
     }, [customerData, searchKeyword, selectedSegment]);
-
 
     // SORTING DATA PELANGGAN
     const sortedCustomers = useMemo(() => {
@@ -398,9 +444,9 @@ function Results({ result, onUnauthorized }) {
                     Number.isFinite(numberA) && Number.isFinite(numberB)
                         ? numberA - numberB
                         : String(valueA).localeCompare(String(valueB), "id", {
-                            numeric: true,
-                            sensitivity: "base",
-                        });
+                              numeric: true,
+                              sensitivity: "base",
+                          });
             } else {
                 comparison = String(valueA).localeCompare(
                     String(valueB),
@@ -408,13 +454,11 @@ function Results({ result, onUnauthorized }) {
                     {
                         numeric: true,
                         sensitivity: "base",
-                    }
+                    },
                 );
             }
 
-            return sortConfig.direction === "asc"
-                ? comparison
-                : -comparison;
+            return sortConfig.direction === "asc" ? comparison : -comparison;
         });
 
         return sorted;
@@ -423,20 +467,15 @@ function Results({ result, onUnauthorized }) {
     // PAGINATION DINAMIS
     const totalPages = Math.max(
         1,
-        Math.ceil(sortedCustomers.length / pageSize)
+        Math.ceil(sortedCustomers.length / pageSize),
     );
 
     const safePage = Math.min(currentPage, totalPages);
 
     const startIndex =
-        sortedCustomers.length > 0
-            ? (safePage - 1) * pageSize
-            : 0;
+        sortedCustomers.length > 0 ? (safePage - 1) * pageSize : 0;
 
-    const endIndex = Math.min(
-        startIndex + pageSize,
-        sortedCustomers.length
-    );
+    const endIndex = Math.min(startIndex + pageSize, sortedCustomers.length);
 
     const paginatedCustomers = useMemo(() => {
         return sortedCustomers.slice(startIndex, endIndex);
@@ -446,6 +485,10 @@ function Results({ result, onUnauthorized }) {
         setCurrentPage(1);
     }, [searchKeyword, selectedSegment, pageSize, result]);
 
+    function handleSegmentSelect(segment) {
+        setSelectedSegment(segment);
+        setCurrentPage(1);
+    }
 
     // HANDLER SORTING
     function handleSort(key) {
@@ -466,8 +509,8 @@ function Results({ result, onUnauthorized }) {
         const indicator = !isActive
             ? "↕"
             : sortConfig.direction === "asc"
-                ? "↑"
-                : "↓";
+              ? "↑"
+              : "↓";
 
         return (
             <button
@@ -482,15 +525,11 @@ function Results({ result, onUnauthorized }) {
         );
     }
 
-
     // NOMOR HALAMAN
 
     const visiblePageNumbers = useMemo(() => {
         if (totalPages <= 5) {
-            return Array.from(
-                { length: totalPages },
-                (_, index) => index + 1
-            );
+            return Array.from({ length: totalPages }, (_, index) => index + 1);
         }
 
         const pages = new Set([1, totalPages]);
@@ -505,7 +544,6 @@ function Results({ result, onUnauthorized }) {
 
         return [...pages].sort((a, b) => a - b);
     }, [safePage, totalPages]);
-
 
     // ==================================================
     // 5. EXPORT & WHATSAPP HELPER
@@ -541,7 +579,7 @@ function Results({ result, onUnauthorized }) {
 
     // ==================================================
     // 6. DOWNLOAD FILE BACKEND
-    // ==================================================   
+    // ==================================================
     async function handleDownload(type) {
         setErrorMessage("");
         setLoadingDownload(type);
@@ -573,6 +611,10 @@ function Results({ result, onUnauthorized }) {
 
             const { filePath, fallbackData, fallbackFilename } = config;
 
+            if (result?.source === "fallback-csv") {
+                downloadCSV(fallbackData, fallbackFilename);
+                return;
+            }
             if (!filePath) {
                 downloadCSV(fallbackData, fallbackFilename);
                 return;
@@ -581,17 +623,18 @@ function Results({ result, onUnauthorized }) {
             const downloadedFile = await downloadSegmentationFile(filePath);
 
             if (!downloadedFile?.blob) {
-                throw new Error("File tidak ditemukan atau respons server kosong.");
+                throw new Error(
+                    "File tidak ditemukan atau respons server kosong.",
+                );
             }
 
             triggerBlobDownload(downloadedFile.blob, fallbackFilename);
-
         } catch (error) {
             console.error("Download error:", error);
 
             if (error.status === 401) {
                 onUnauthorized?.(
-                    "Sesi Anda telah berakhir. Silakan login kembali."
+                    "Sesi Anda telah berakhir. Silakan login kembali.",
                 );
                 return;
             }
@@ -608,21 +651,17 @@ function Results({ result, onUnauthorized }) {
                 if (fallbackData?.length > 0) {
                     downloadCSV(
                         fallbackData,
-                        `${type === "result" ? "hasil_segmentasi" : type === "profile" ? "profil_cluster" : "pola_sparepart"}_access.csv`
+                        `${type === "result" ? "hasil_segmentasi" : type === "profile" ? "profil_cluster" : "pola_sparepart"}_access.csv`,
                     );
                     return;
                 }
             }
 
-            setErrorMessage(
-                error.message || "Gagal mengunduh file."
-            );
-
+            setErrorMessage(error.message || "Gagal mengunduh file.");
         } finally {
             setLoadingDownload("");
         }
     }
-
 
     // ==================================================
     // 7. TAMPILAN
@@ -860,435 +899,464 @@ function Results({ result, onUnauthorized }) {
                 </section>
             )}
 
-            
-                {/* CUSTOMER DATA */}
-                <section className="panel">
-                    <div className="section-heading">
-                        <div>
-                            <h3>Data Pelanggan</h3>
-                            <p>
-                                Cari pelanggan berdasarkan ID, nama, atau jenis
-                                segmentasi.
-                            </p>
-                        </div>
+            {/* CUSTOMER DATA */}
+            <section className="panel">
+                <div className="section-heading">
+                    <div>
+                        <h3>Data Pelanggan</h3>
+                        <p>
+                            Cari pelanggan berdasarkan ID, nama, atau jenis
+                            segmentasi.
+                        </p>
                     </div>
+                </div>
 
-                    {/* FILTER */}
-                    <div className="filter-area">
-                        <div className="search-box">
-                            <span className="search-icon">⌕</span>
+                {/* FILTER */}
+                <div className="filter-area">
+                    <div className="search-box">
+                        <span className="search-icon">⌕</span>
 
-                            <input
-                                type="search"
-                                id="searchInput"
-                                placeholder="Cari nama atau ID pelanggan..."
-                                value={searchKeyword}
-                                onChange={(event) => {
-                                    setSearchKeyword(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                            />
-                        </div>
-
-                        <select
-                            id="segmentFilter"
-                            value={selectedSegment}
+                        <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Cari nama atau ID pelanggan..."
+                            value={searchKeyword}
                             onChange={(event) => {
-                                setSelectedSegment(event.target.value);
+                                setSearchKeyword(event.target.value);
                                 setCurrentPage(1);
                             }}
-                        >
-                            <option value="">Semua Segmentasi</option>
-
-                            {segmentOptions.map((segment) => (
-                                <option key={segment} value={segment}>
-                                    {segment}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     </div>
 
-                    {/* TABLE INFORMATION */}
-                    <div className="table-toolbar">
-                        <div className="table-count">
-                            Menampilkan{" "}
-                            <strong>
-                                {formatNumber(
-                                    sortedCustomers.length > 0 ? startIndex + 1 : 0
-                                )}
-                                –{formatNumber(endIndex)}
-                            </strong>{" "}
-                            dari{" "}
-                            <strong>{formatNumber(sortedCustomers.length)}</strong>{" "}
-                            pelanggan
+                    <select
+                        id="segmentFilter"
+                        value={selectedSegment}
+                        onChange={(event) => {
+                            setSelectedSegment(event.target.value);
+                            setCurrentPage(1);
+                        }}
+                    >
+                        <option value="">Semua Segmentasi</option>
+
+                        {segmentOptions.map((segment) => (
+                            <option key={segment} value={segment}>
+                                {segment}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                {/* TABLE INFORMATION */}
+                <div className="table-toolbar">
+                    <div className="table-count">
+                        Menampilkan{" "}
+                        <strong>
+                            {formatNumber(
+                                sortedCustomers.length > 0 ? startIndex + 1 : 0,
+                            )}
+                            –{formatNumber(endIndex)}
+                        </strong>{" "}
+                        dari{" "}
+                        <strong>{formatNumber(sortedCustomers.length)}</strong>{" "}
+                        pelanggan
+                    </div>
+
+                    <div className="table-toolbar-actions">
+                        <label className="page-size-control">
+                            <span>Tampilkan</span>
+
+                            <select
+                                value={pageSize}
+                                onChange={(event) =>
+                                    setPageSize(Number(event.target.value))
+                                }
+                            >
+                                {[10, 25, 50, 100].map((size) => (
+                                    <option key={size} value={size}>
+                                        {size}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <span>data</span>
+                        </label>
+
+                        <button
+                            type="button"
+                            className="button button-secondary"
+                            onClick={handleExportFiltered}
+                            disabled={filteredCustomers.length === 0}
+                        >
+                            Export Hasil Filter
+                        </button>
+                    </div>
+                </div>
+
+                {/* CUSTOMER TABLE */}
+                <div className="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th className="number-column">No</th>
+
+                                <th>
+                                    {renderSortLabel(
+                                        "NoPelanggan",
+                                        "ID Pelanggan",
+                                    )}
+                                </th>
+
+                                <th>
+                                    {renderSortLabel(
+                                        "NamaPelanggan",
+                                        "Nama Pelanggan",
+                                    )}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Recency", "Recency")}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Frequency", "Frequency")}
+                                </th>
+
+                                <th className="numeric-column">
+                                    {renderSortLabel("Monetary", "Monetary")}
+                                </th>
+
+                                <th>Segmentasi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="customerTable">
+                            {paginatedCustomers.length > 0 ? (
+                                paginatedCustomers.map((customer, index) => (
+                                    <tr
+                                        key={`${customer.NoPelanggan ?? "customer"}-${startIndex + index}`}
+                                    >
+                                        <td className="number-column">
+                                            {startIndex + index + 1}
+                                        </td>
+
+                                        <td>{customer.NoPelanggan ?? "-"}</td>
+
+                                        <td className="customer-name-cell">
+                                            {customer.NamaPelanggan ?? "-"}
+                                        </td>
+
+                                        <td className="numeric-column">
+                                            {formatNumber(customer.Recency)}
+                                        </td>
+
+                                        <td className="numeric-column">
+                                            {formatNumber(customer.Frequency)}
+                                        </td>
+
+                                        <td className="numeric-column">
+                                            {formatNumber(customer.Monetary, 2)}
+                                        </td>
+
+                                        <td>
+                                            <span className="segment-tag">
+                                                {customer.Segment ?? "-"}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="7" className="empty-state">
+                                        {customerData.length === 0
+                                            ? "Belum ada data segmentasi."
+                                            : "Pelanggan tidak ditemukan."}
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* PAGINATION */}
+                {sortedCustomers.length > 0 && (
+                    <div className="pagination">
+                        <div className="pagination-info">
+                            Halaman <strong>{safePage}</strong> dari{" "}
+                            <strong>{totalPages}</strong>
                         </div>
 
-                        <div className="table-toolbar-actions">
-                            <label className="page-size-control">
-                                <span>Tampilkan</span>
-
-                                <select
-                                    value={pageSize}
-                                    onChange={(event) =>
-                                        setPageSize(Number(event.target.value))
-                                    }
-                                >
-                                    {[10, 25, 50, 100].map((size) => (
-                                        <option key={size} value={size}>
-                                            {size}
-                                        </option>
-                                    ))}
-                                </select>
-
-                                <span>data</span>
-                            </label>
+                        <div className="pagination-controls">
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() => setCurrentPage(1)}
+                                disabled={safePage === 1}
+                            >
+                                «
+                            </button>
 
                             <button
                                 type="button"
-                                className="button button-secondary"
-                                onClick={handleExportFiltered}
-                                disabled={filteredCustomers.length === 0}
+                                className="pagination-button"
+                                onClick={() =>
+                                    setCurrentPage((page) =>
+                                        Math.max(1, page - 1),
+                                    )
+                                }
+                                disabled={safePage === 1}
                             >
-                                Export Hasil Filter
+                                ‹
                             </button>
-                        </div>
-                    </div>
 
-                    {/* CUSTOMER TABLE */}
-                    <div className="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th className="number-column">No</th>
+                            {visiblePageNumbers.map((page, index) => {
+                                const previousPage =
+                                    visiblePageNumbers[index - 1];
 
-                                    <th>
-                                        {renderSortLabel("NoPelanggan", "ID Pelanggan")}
-                                    </th>
-
-                                    <th>
-                                        {renderSortLabel("NamaPelanggan", "Nama Pelanggan")}
-                                    </th>
-
-                                    <th className="numeric-column">
-                                        {renderSortLabel("Recency", "Recency")}
-                                    </th>
-
-                                    <th className="numeric-column">
-                                        {renderSortLabel("Frequency", "Frequency")}
-                                    </th>
-
-                                    <th className="numeric-column">
-                                        {renderSortLabel("Monetary", "Monetary")}
-                                    </th>
-
-                                    <th>Segmentasi</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="customerTable">
-                                {paginatedCustomers.length > 0 ? (
-                                    paginatedCustomers.map((customer, index) => (
-                                        <tr
-                                            key={`${customer.NoPelanggan ?? "customer"}-${startIndex + index}`}
-                                        >
-                                            <td className="number-column">
-                                                {startIndex + index + 1}
-                                            </td>
-
-                                            <td>{customer.NoPelanggan ?? "-"}</td>
-
-                                            <td className="customer-name-cell">
-                                                {customer.NamaPelanggan ?? "-"}
-                                            </td>
-
-                                            <td className="numeric-column">
-                                                {formatNumber(customer.Recency)}
-                                            </td>
-
-                                            <td className="numeric-column">
-                                                {formatNumber(customer.Frequency)}
-                                            </td>
-
-                                            <td className="numeric-column">
-                                                {formatNumber(customer.Monetary, 2)}
-                                            </td>
-
-                                            <td>
-                                                <span className="segment-tag">
-                                                    {customer.Segment ?? "-"}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="7" className="empty-state">
-                                            {customerData.length === 0
-                                                ? "Belum ada data segmentasi."
-                                                : "Pelanggan tidak ditemukan."}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {/* PAGINATION */}
-                    {sortedCustomers.length > 0 && (
-                        <div className="pagination">
-                            <div className="pagination-info">
-                                Halaman <strong>{safePage}</strong> dari{" "}
-                                <strong>{totalPages}</strong>
-                            </div>
-
-                            <div className="pagination-controls">
-                                <button
-                                    type="button"
-                                    className="pagination-button"
-                                    onClick={() => setCurrentPage(1)}
-                                    disabled={safePage === 1}
-                                >
-                                    «
-                                </button>
-
-                                <button
-                                    type="button"
-                                    className="pagination-button"
-                                    onClick={() =>
-                                        setCurrentPage((page) => Math.max(1, page - 1))
-                                    }
-                                    disabled={safePage === 1}
-                                >
-                                    ‹
-                                </button>
-
-                                {visiblePageNumbers.map((page, index) => {
-                                    const previousPage = visiblePageNumbers[index - 1];
-
-                                    return (
-                                        <span
-                                            className="pagination-page-group"
-                                            key={page}
-                                        >
-                                            {previousPage && page - previousPage > 1 && (
+                                return (
+                                    <span
+                                        className="pagination-page-group"
+                                        key={page}
+                                    >
+                                        {previousPage &&
+                                            page - previousPage > 1 && (
                                                 <span className="pagination-ellipsis">
                                                     …
                                                 </span>
                                             )}
 
-                                            <button
-                                                type="button"
-                                                className={`pagination-button ${
-                                                    safePage === page ? "active" : ""
-                                                }`}
-                                                onClick={() => setCurrentPage(page)}
-                                                aria-current={
-                                                    safePage === page ? "page" : undefined
-                                                }
-                                            >
-                                                {page}
-                                            </button>
-                                        </span>
-                                    );
-                                })}
+                                        <button
+                                            type="button"
+                                            className={`pagination-button ${
+                                                safePage === page
+                                                    ? "active"
+                                                    : ""
+                                            }`}
+                                            onClick={() => setCurrentPage(page)}
+                                            aria-current={
+                                                safePage === page
+                                                    ? "page"
+                                                    : undefined
+                                            }
+                                        >
+                                            {page}
+                                        </button>
+                                    </span>
+                                );
+                            })}
 
-                                <button
-                                    type="button"
-                                    className="pagination-button"
-                                    onClick={() =>
-                                        setCurrentPage((page) =>
-                                            Math.min(totalPages, page + 1)
-                                        )
-                                    }
-                                    disabled={safePage === totalPages}
-                                >
-                                    ›
-                                </button>
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() =>
+                                    setCurrentPage((page) =>
+                                        Math.min(totalPages, page + 1),
+                                    )
+                                }
+                                disabled={safePage === totalPages}
+                            >
+                                ›
+                            </button>
 
-                                <button
-                                    type="button"
-                                    className="pagination-button"
-                                    onClick={() => setCurrentPage(totalPages)}
-                                    disabled={safePage === totalPages}
-                                >
-                                    »
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </section>
-         
-                {/* CLUSTER PROFILE */}
-                <section className="panel">
-                    <div className="section-heading">
-                        <div>
-                            <h3>Profil Cluster</h3>
-                            <p>
-                                Karakteristik rata-rata pelanggan pada setiap cluster.
-                            </p>
+                            <button
+                                type="button"
+                                className="pagination-button"
+                                onClick={() => setCurrentPage(totalPages)}
+                                disabled={safePage === totalPages}
+                            >
+                                »
+                            </button>
                         </div>
                     </div>
+                )}
+            </section>
 
-                    <div className="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Cluster</th>
-                                    <th>Segmentasi</th>
-                                    <th>Total Pelanggan</th>
-                                    <th>Rata-rata Recency</th>
-                                    <th>Rata-rata Frequency</th>
-                                    <th>Rata-rata Monetary</th>
-                                    <th>Rata-rata Nilai Transaksi</th>
-                                    <th>Median Nilai Transaksi</th>
-                                    <th>Proporsi Sparepart (%)</th>
-                                    <th>Rata-rata Item / Servis</th>
-                                    <th>Top 3 Kategori</th>
-                                    <th>Top 5 Sparepart</th>
-                                </tr>
-                            </thead>
+            {/* CLUSTER PROFILE */}
+            <section className="panel">
+                <div className="section-heading">
+                    <div>
+                        <h3>Profil Cluster</h3>
+                        <p>
+                            Karakteristik rata-rata pelanggan pada setiap
+                            cluster.
+                        </p>
+                    </div>
+                </div>
 
-                            <tbody id="profileTable">
-                                {profileData.length > 0 ? (
-                                    profileData.map((profile, index) => (
-                                        <tr
-                                            key={`${profile.Cluster ?? "cluster"}-${index}`}
-                                        >
-                                            <td>{profile.Cluster ?? "-"}</td>
-                                            <td>{profile.Segment ?? "-"}</td>
+                <div className="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Segmentasi</th>
+                                <th>Total Pelanggan</th>
+                                <th>Rata-rata Recency</th>
+                                <th>Rata-rata Frequency</th>
+                                <th>Rata-rata Monetary</th>
+                                <th>Rata-rata Nilai Transaksi</th>
+                                <th>Median Nilai Transaksi</th>
+                                <th>Proporsi Sparepart (%)</th>
+                                <th>Rata-rata Item / Servis</th>
+                                <th>Top 3 Kategori</th>
+                                <th>Top 5 Sparepart</th>
+                            </tr>
+                        </thead>
 
-                                            <td>
-                                                {formatNumber(profile.TotalPelanggan)}
-                                            </td>
+                        <tbody id="profileTable">
+                            {profileData.length > 0 ? (
+                                profileData.map((profile, index) => (
+                                    <tr
+                                        key={`${profile.Cluster ?? "cluster"}-${index}`}
+                                    >
+                                        <td>{profile.Cluster ?? "-"}</td>
+                                        <td>{profile.Segment ?? "-"}</td>
 
-                                            <td>
-                                                {formatNumber(profile.RataRataRecency, 2)}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.TotalPelanggan,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {formatNumber(profile.RataRataFrequency, 2)}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.RataRataRecency,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {formatNumber(profile.RataRataMonetary, 2)}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.RataRataFrequency,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {formatNumber(
-                                                    profile.RataRataNilaiTransaksi,
-                                                    2
-                                                )}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.RataRataMonetary,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {formatNumber(
-                                                    profile.MedianNilaiTransaksi,
-                                                    2
-                                                )}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.RataRataNilaiTransaksi,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {profile.ProporsiBelanjaSparepart != null
-                                                    ? `${formatNumber(
-                                                        profile.ProporsiBelanjaSparepart,
-                                                        2
-                                                    )}%`
-                                                    : "-"}
-                                            </td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.MedianNilaiTransaksi,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td>
-                                                {formatNumber(
-                                                    profile.RataRataItemPerServis,
-                                                    2
-                                                )}
-                                            </td>
+                                        <td>
+                                            {profile.ProporsiBelanjaSparepart !=
+                                            null
+                                                ? `${formatNumber(
+                                                      profile.ProporsiBelanjaSparepart,
+                                                      2,
+                                                  )}%`
+                                                : "-"}
+                                        </td>
 
-                                            <td>{profile.Top3Kategori ?? "-"}</td>
+                                        <td>
+                                            {formatNumber(
+                                                profile.RataRataItemPerServis,
+                                                2,
+                                            )}
+                                        </td>
 
-                                            <td className="wrap-cell">
-                                                {profile.Top5Sparepart ?? "-"}
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="12" className="empty-state">
-                                            Belum ada profil cluster.
+                                        <td>{profile.Top3Kategori ?? "-"}</td>
+
+                                        <td className="wrap-cell">
+                                            {profile.Top5Sparepart ?? "-"}
                                         </td>
                                     </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-
-                {/* SPAREPART PATTERNS */}
-                <section className="panel">
-                    <div className="section-heading">
-                        <div>
-                            <h3>Pola Pembelian Sparepart per Segmen</h3>
-                            <p>
-                                Daftar 5 sparepart paling sering dibeli pada
-                                masing-masing segmen pelanggan.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="table-wrapper">
-                        <table>
-                            <thead>
+                                ))
+                            ) : (
                                 <tr>
-                                    <th>Cluster</th>
-                                    <th>Segmentasi</th>
-                                    <th>Peringkat</th>
-                                    <th>Kode Item</th>
-                                    <th>Nama Sparepart</th>
-                                    <th>Kategori (Jenis)</th>
-                                    <th>Frekuensi Transaksi</th>
-                                    <th>Total Qty</th>
-                                    <th>Total Penjualan (Rp)</th>
+                                    <td colSpan="12" className="empty-state">
+                                        Belum ada profil cluster.
+                                    </td>
                                 </tr>
-                            </thead>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
-                            <tbody id="sparepartTable">
-                                {sparepartData.length > 0 ? (
-                                    sparepartData.map((item, index) => (
-                                        <tr
-                                            key={`${item.Cluster ?? "cl"}-${item.NoItem ?? "item"}-${index}`}
-                                        >
-                                            <td>{item.Cluster ?? "-"}</td>
-                                            <td>{item.Segment ?? "-"}</td>
-                                            <td>{formatNumber(item.Peringkat)}</td>
-                                            <td>{item.NoItem ?? "-"}</td>
-                                            <td>{item.NamaItem ?? "-"}</td>
-                                            <td>{item.Jenis ?? "-"}</td>
+            {/* SPAREPART PATTERNS */}
+            <section className="panel">
+                <div className="section-heading">
+                    <div>
+                        <h3>Pola Pembelian Sparepart per Segmen</h3>
+                        <p>
+                            Daftar 5 sparepart paling sering dibeli pada
+                            masing-masing segmen pelanggan.
+                        </p>
+                    </div>
+                </div>
 
-                                            <td>
-                                                {formatNumber(item.FrekuensiTransaksi)}
-                                            </td>
+                <div className="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Segmentasi</th>
+                                <th>Peringkat</th>
+                                <th>Kode Item</th>
+                                <th>Nama Sparepart</th>
+                                <th>Kategori (Jenis)</th>
+                                <th>Frekuensi Transaksi</th>
+                                <th>Total Qty</th>
+                                <th>Total Penjualan (Rp)</th>
+                            </tr>
+                        </thead>
 
-                                            <td>
-                                                {formatNumber(item.TotalQty, 2)}
-                                            </td>
+                        <tbody id="sparepartTable">
+                            {sparepartData.length > 0 ? (
+                                sparepartData.map((item, index) => (
+                                    <tr
+                                        key={`${item.Cluster ?? "cl"}-${item.NoItem ?? "item"}-${index}`}
+                                    >
+                                        <td>{item.Cluster ?? "-"}</td>
+                                        <td>{item.Segment ?? "-"}</td>
+                                        <td>{formatNumber(item.Peringkat)}</td>
+                                        <td>{item.NoItem ?? "-"}</td>
+                                        <td>{item.NamaItem ?? "-"}</td>
+                                        <td>{item.Jenis ?? "-"}</td>
 
-                                            <td>
-                                                {formatNumber(item.TotalPenjualan, 2)}
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="9" className="empty-state">
-                                            Belum ada data pola sparepart.
+                                        <td>
+                                            {formatNumber(
+                                                item.FrekuensiTransaksi,
+                                            )}
+                                        </td>
+
+                                        <td>
+                                            {formatNumber(item.TotalQty, 2)}
+                                        </td>
+
+                                        <td>
+                                            {formatNumber(
+                                                item.TotalPenjualan,
+                                                2,
+                                            )}
                                         </td>
                                     </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="9" className="empty-state">
+                                        Belum ada data pola sparepart.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
             {/* DOWNLOAD */}
             <section className="panel">
